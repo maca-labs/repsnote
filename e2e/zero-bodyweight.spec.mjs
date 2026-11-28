@@ -28,6 +28,7 @@ test('a set at its default zero weight can be completed as bodyweight and surviv
 
   const units = page.getByRole('group', {name:'ベンチプレスの重量表示単位'});
   await units.getByRole('button', {name:'lbs'}).click();
+  await expect(units.getByRole('button', {name:'lbs'})).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await expect(units.getByRole('button', {name:'lbs'})).toHaveAttribute('aria-pressed', 'true');
   await expect(first.getByLabel('ベンチプレス セット1の重量（lbs）').locator('option:checked')).toContainText('自重');
