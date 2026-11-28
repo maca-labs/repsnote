@@ -36,6 +36,14 @@ test('PNG and shared file names follow the date setting and the date on the card
 
 const lookup = id => EXERCISES.find(exercise => exercise.id === id);
 
+test('an unweighted set shows bodyweight in either unit and hides it with other loads', () => {
+  const set={...newSet(0,12),kind:'warmup'};
+  for(const unit of ['kg','lbs']){
+    assert.equal(setDetails(set,'0',unit,'合計'),'自重 × 12 回（ウォームアップ）');
+    assert.equal(setDetails(set,null,unit,'合計'),'12 回（ウォームアップ）');
+  }
+});
+
 test('share text and image use each completed row in order, including different reps at the same weight', () => {
   const workout = {title:'朝の運動', exercises:[
     {exerciseId:'dumbbell-press', sets:[

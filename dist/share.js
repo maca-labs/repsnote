@@ -129,11 +129,12 @@ export function currentWeightLabel(measurements, today, now) {
 }
 
 export function setDetails(set, weight, unit, load) {
-  const qualifiers = weight == null ? [] : [load];
+  const qualifiers = weight == null || set.kg===0 ? [] : [load];
   if (set.kind === 'warmup') qualifiers.push('ウォームアップ');
   if (set.assisted) qualifiers.push('補助あり');
   const reps = `${set.reps} 回`;
-  return (weight == null ? reps : `${weight} ${unit} × ${reps}`)+(qualifiers.length ? '（'+qualifiers.join('・')+'）' : '');
+  const loadText = set.kg===0 ? '自重' : `${weight} ${unit}`;
+  return (weight == null ? reps : `${loadText} × ${reps}`)+(qualifiers.length ? '（'+qualifiers.join('・')+'）' : '');
 }
 
 export function planNutritionLines(plan) {

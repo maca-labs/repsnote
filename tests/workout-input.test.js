@@ -1,23 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fromKg, newSet} from '../dist/core.js';
+import {fromKg} from '../dist/core.js';
 import {editedWeightKg, weightPresets} from '../dist/workout-input.js';
 
 test('editing reps in lbs keeps the canonical kg even with equivalent decimal formatting', () => {
   const originalKg = 32.12345678;
   const displayed = Number(fromKg(originalKg, 'lbs').toFixed(6));
-  const options = {unit:'lbs', originalKg, displayed, completed:true, load:'single'};
+  const options = {unit:'lbs', originalKg, displayed};
   assert.equal(editedWeightKg(displayed.toFixed(8), options), originalKg);
   assert.equal(editedWeightKg('100', options), 45.359237);
 });
 
-test('quick weight selection and detailed corrections enforce the same completed-set rule', () => {
-  const set = {...newSet(30), completed:true};
-  const options = {unit:'kg', originalKg:set.kg, displayed:30, completed:true, load:'stack'};
-  assert.throws(() => { set.kg = editedWeightKg('0', options); });
-  assert.equal(set.kg, 30);
-  assert.equal(editedWeightKg('0', {...options, completed:false}), 0);
-  assert.equal(editedWeightKg('0', {...options, load:'body'}), 0);
+test('quick weight selection and detailed corrections accept bodyweight zero and reject invalid weights', () => {
+  const options = {unit:'kg', originalKg:30, displayed:30};
+  for (const unit of ['kg','lbs']) {
+    assert.equal(editedWeightKg('0', {...options, unit}), 0);
+  }
   for (const value of ['5001', 'NaN', '-1', '', null]) {
     assert.throws(() => editedWeightKg(value, options));
   }

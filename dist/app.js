@@ -222,6 +222,7 @@ function unitSwitch(label='標準の重量単位・合計ボリュームの表�
   return `<div class="unit-switch" role="group" aria-label="${h(label)}" title="${h(label)}">${buttons.join('')}</div>`;
 }
 const weight=(kg,displayUnit,dec=2)=>nf(C.fromKg(kg,displayUnit),dec);
+const setWeightText=(kg,u)=>kg===0?'自重':weight(kg,u);
 const dateLabel=(d,long=false)=>C.parseDay(d).toLocaleDateString('ja-JP',{month:'long',day:'numeric',...(long?{year:'numeric',weekday:'short'}:{})});
 const loadLabel=e=>e.id==='cable-fly'?'片側の表示重量':({single:'片手の重量',total:'合計重量',stack:'マシン表示の重量',body:'追加重量（自重は0）',cardio:'時間・距離など'}[e.load]);
 const shortLoad=e=>e.id==='cable-fly'?'片側の表示重量':({single:'片手',total:'合計',stack:'表示重量',body:'追加重量',cardio:'時間・距離など'}[e.load]);
@@ -347,12 +348,13 @@ function saveSessionNote(date,text,field){
 function catalogGroups(w){return [...new Set(w.exercises.map(e=>exercise(e.exerciseId).group))].filter(Boolean).join('・');}
 function options(values,current,formatter=n=>String(n),extra=''){return values.map(n=>`<option value="${n}" ${(typeof n==='number'?Math.abs(n-current)<1e-8:n===current)?'selected':''}>${h(formatter(n))}</option>`).join('')+extra;}
 function weightOption({kg, value}, selectedKg) {
-  return `<option value="${value}" data-kg="${kg}" ${kg === selectedKg ? 'selected' : ''}>${nf(value, 2)}</option>`;
+  return `<option value="${value}" data-kg="${kg}" ${kg === selectedKg ? 'selected' : ''}>${kg===0?'自重':nf(value,2)}</option>`;
 }
 function weightOptions(set, previousSets, ex) {
   const unit = C.exerciseUnit(state, ex.id);
   const near = weightPresets(ex, unit, state.settings.weightStep, set.kg).filter(preset => preset.kg !== set.kg);
   near.push({kg:set.kg, value:C.fromKg(set.kg, unit)});
+  if (!near.some(preset=>preset.kg===0)) near.push({kg:0,value:0});
   near.sort((a,b) => a.kg-b.kg);
   const used = new Set(near.map(preset => preset.kg));
   const recent = [];
@@ -466,7 +468,7 @@ function renderStrengthTable(inst,ex,last,prs,u){
     const kindButton = `<button type="button" class="set-num" data-action="toggle-set-kind" data-id="${h(s.id)}"
       aria-label="${h(ex.name)} セット${i+1}のウォームアップ" aria-pressed="${warmup}"
       title="${warmup?'メインセットに切り替える':'ウォームアップに切り替える'}">${warmup?'W':i+1}${isPR?icon('crown','tiny-crown'):s.assisted?'<span class="small">補</span>':''}</button>`;
-    return `<div class="set-grid set-row ${s.completed?'done':''}">${kindButton}<div class="previous ${last?'has-previous':''}">${last?'<span class="previous-label">前回 </span>':''}${prev?`${weight(prev.kg,u)} × ${prev.reps}`:'—'}</div><select aria-label="${h(ex.name)} セット${i+1}の重量（${u}）" data-change="set-weight" data-exercise="${h(ex.id)}" data-load="${ex.load}" data-id="${h(s.id)}">${weightOptions(s,sameKind,ex)}</select><select aria-label="${h(ex.name)} セット${i+1}の回数" data-change="set-reps" data-id="${h(s.id)}">${options([...new Set([...Array.from({length:30},(_,i)=>i+1),40,50,60,100,s.reps])].sort((a,b)=>a-b),s.reps,n=>n,'<option value="custom">直接入力…</option>')}</select><button class="complete-check ${s.completed?'checked':''}" data-action="complete-set" data-id="${h(s.id)}" data-exercise="${h(ex.id)}" aria-label="${h(ex.name)} セット${i+1}を${s.completed?'未完了にする':'完了にする'}" aria-pressed="${s.completed}">${icon('check')}</button>${ib('copy-set',`${ex.name} セット${i+1}をコピー`,'copy',`data-id="${h(s.id)}" data-instance="${h(inst.id)}"`)}${ib('edit-set',`${ex.name} セット${i+1}の詳細を編集`,'more',`data-id="${h(s.id)}"`)}${ib('delete-set',`${ex.name} セット${i+1}を削除`,'trash',`data-id="${h(s.id)}" data-date="${day}"`)}</div>`;
+    return `<div class="set-grid set-row ${s.completed?'done':''}">${kindButton}<div class="previous ${last?'has-previous':''}">${last?'<span class="previous-label">前回 </span>':''}${prev?`${setWeightText(prev.kg,u)} × ${prev.reps}`:'—'}</div><select aria-label="${h(ex.name)} セット${i+1}の重量（${u}）" data-change="set-weight" data-exercise="${h(ex.id)}" data-id="${h(s.id)}">${weightOptions(s,sameKind,ex)}</select><select aria-label="${h(ex.name)} セット${i+1}の回数" data-change="set-reps" data-id="${h(s.id)}">${options([...new Set([...Array.from({length:30},(_,i)=>i+1),40,50,60,100,s.reps])].sort((a,b)=>a-b),s.reps,n=>n,'<option value="custom">直接入力…</option>')}</select><button class="complete-check ${s.completed?'checked':''}" data-action="complete-set" data-id="${h(s.id)}" data-exercise="${h(ex.id)}" aria-label="${h(ex.name)} セット${i+1}を${s.completed?'未完了にする':'完了にする'}" aria-pressed="${s.completed}">${icon('check')}</button>${ib('copy-set',`${ex.name} セット${i+1}をコピー`,'copy',`data-id="${h(s.id)}" data-instance="${h(inst.id)}"`)}${ib('edit-set',`${ex.name} セット${i+1}の詳細を編集`,'more',`data-id="${h(s.id)}"`)}${ib('delete-set',`${ex.name} セット${i+1}を削除`,'trash',`data-id="${h(s.id)}" data-date="${day}"`)}</div>`;
   }).join('')}</div>`;
 }
 function renderExercise(inst,prs){const ex=exercise(inst.exerciseId),last=C.lastExercise(state,ex.id,day),u=exerciseUnit(ex.id);return `<article class="exercise-card" id="exercise-${h(inst.id)}"><div class="exercise-head"><div class="row"><div class="badge-icon">${icon(ex.load==='cardio'?'heart':'dumbbell')}</div><div><div class="exercise-title">${h(ex.name)}</div><div class="exercise-sub">${h(ex.group)} · ${h(ex.equipment)} · ${h(loadLabel(ex))}</div></div></div><div class="exercise-tools">${ib('favorite',state.favorites.includes(ex.id)?'お気に入りから外す':'お気に入りに追加','star',`data-id="${h(ex.id)}"`,state.favorites.includes(ex.id)?'active':'')}${ib('exercise-menu','種目の編集・削除','more',`data-id="${h(inst.id)}"`)}</div></div>${ex.load==='cardio'?renderCardioTable(inst,ex,last):renderStrengthTable(inst,ex,last,prs,u)}<div class="exercise-footer">
@@ -480,7 +482,7 @@ function renderExercise(inst,prs){const ex=exercise(inst.exerciseId),last=C.last
 function macroRows(t,plan=state.plan){return [['p','P','たんぱく質','#202020'],['f','F','脂質','#656565'],['c','C','炭水化物','#969696']].map(([key,abbr,label,color])=>`<div class="progress-row"><div class="progress-info"><span class="progress-label"><i class="macro-dot" style="background:${color}"></i><strong>${abbr}</strong>${label}</span><span class="mono">${nf(t[key])}<span class="muted"> / ${plan?.[key]>0?nf(plan[key])+' g':'目標未設定'}</span></span></div><div class="progress-track"><div class="progress-fill" style="background:${color};width:${progress(t[key],plan?.[key])}%"></div></div></div>`).join('');}
 function calorieRing(t,big=false){const target=state.plan?.kcal;return `<div class="ring-wrap"><div class="cal-ring" style="--value:${progress(t.kcal,target)};--ring:${target&&t.kcal>target?'#222222':'#444444'}"><div class="inner">${icon('fire')}${big?'<div class="small">ENERGY</div>':''}</div></div><div><div class="ring-number">${nf(t.kcal,0)}<span>kcal</span></div><div class="mini-subtitle">${target>0?`目標 ${nf(target,0)} kcal`:'カロリー目標は未設定'}</div>${target>0?`<div class="pill" style="margin-top:9px">${t.kcal<=target?'あと':'目標より'} ${nf(Math.abs(target-t.kcal),0)} kcal${t.kcal>target?'多い':''}</div>`:''}</div></div>`;}
 function nutritionPanel(){const t=C.mealTotals(state.meals[day]);return `<section class="panel"><div class="panel-heading"><h2>${day===today?'今日の栄養':'この日の栄養'}</h2><span class="tag">${dateLabel(day)}</span></div>${calorieRing(t)}${macroRows(t)}${btn('nav-food','食事を記録する','plus','full')}</section>`;}
-function highlightPanel(prs){const pr=Object.values(prs).sort((a,b)=>b.date.localeCompare(a.date))[0];const u=pr?exerciseUnit(pr.exerciseId):unit();return `<section class="panel record-highlight"><div class="record-crown">${icon('crown')}</div><div class="eyebrow">PERSONAL BEST</div><h2>${pr?h(exercise(pr.exerciseId).name):'自己ベストは未登録です'}</h2><div class="big-record">${pr?weight(pr.kg,u):'—'}<span>${u}</span></div><div class="mini-subtitle">${pr?`${pr.reps} 回 · ${h(shortLoad(exercise(pr.exerciseId)))} · ${dateLabel(pr.date)}`:'完了したセットからベストを見つけます'}</div><button class="text-button" data-action="nav" data-view="records">すべての自己ベストを見る</button></section>`;}
+function highlightPanel(prs){const pr=Object.values(prs).sort((a,b)=>b.date.localeCompare(a.date))[0];const u=pr?exerciseUnit(pr.exerciseId):unit();return `<section class="panel record-highlight"><div class="record-crown">${icon('crown')}</div><div class="eyebrow">PERSONAL BEST</div><h2>${pr?h(exercise(pr.exerciseId).name):'自己ベストは未登録です'}</h2><div class="big-record">${pr?setWeightText(pr.kg,u):'—'}<span>${pr?.kg===0?'':u}</span></div><div class="mini-subtitle">${pr?`${pr.reps} 回 · ${h(shortLoad(exercise(pr.exerciseId)))} · ${dateLabel(pr.date)}`:'完了したセットからベストを見つけます'}</div><button class="text-button" data-action="nav" data-view="records">すべての自己ベストを見る</button></section>`;}
 function weightPanel(){const values=state.body.filter(C.bodyMeasurementAsOf(day<today?day:today)).sort(C.compareBodyMeasurements),latest=values.at(-1),first=values[0];return `<section class="panel"><div class="panel-heading" style="margin-bottom:8px"><h2>からだの変化</h2>${icon('chart')}</div><div class="mini-weight">${latest?nf(latest.kg):'—'}<span>kg</span>${latest&&first?`<span class="change">初回比 ${latest.kg-first.kg>0?'+':''}${nf(latest.kg-first.kg)} kg</span>`:''}</div>${miniChart(values)}<div class="between"><span class="small">${latest?measurementLabel(latest)+'の記録':'体重の記録からはじめよう'}</span><button class="text-button" data-action="nav" data-view="body">計画を見る</button></div></section>`;}
 function measurementLabel(entry, long=false){
   return dateLabel(entry.date,long)+(entry.time?' '+entry.time:'');
@@ -538,7 +540,7 @@ function bodyChart(){
     ${span?`<text x="602" y="242" text-anchor="end" font-size="12" fill="#686868">${axisLabel(last)}</text>`:''}</svg>
     ${showUntimedNote?'<p class="small">時刻が未記録の測定は、その日の先頭に表示します。</p>':''}`;
 }
-function renderRecords(){const prs=Object.values(C.records(state)).filter(p=>prGroup==='すべて'||exercise(p.exerciseId).group===prGroup).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="pr-intro"><div><div class="eyebrow">PERSONAL BEST</div><h2>種目別の最高重量</h2><p>補助なしで完了したメインセットを集計します。</p></div>${icon('crown')}</div><div class="between"><h2>自己ベスト <span class="muted" style="font-weight:400;font-size:15px">${Object.keys(C.records(state)).length} 種目</span></h2>${btn('record-info','集計ルール','','ghost')}</div><div class="filter-row">${['すべて',...EXERCISE_GROUPS].map(g=>`<button class="chip ${prGroup===g?'active':''}" data-action="pr-group" data-group="${g}">${g}</button>`).join('')}</div><div class="wide-grid">${prs.map(p=>{const e=exercise(p.exerciseId),u=exerciseUnit(e.id);return `<article class="panel pr-card">${icon('crown')}<span class="pill">${h(e.group)} · ${h(e.equipment)}</span><h3>${h(e.name)}</h3><div class="pr-number">${weight(p.kg,u)}<span>${u} × ${p.reps} 回</span></div><div class="small">${h(shortLoad(e))} · ${dateLabel(p.date,true)}</div><button class="text-button" data-action="edit-record" data-date="${p.date}" data-id="${h(p.id)}">${icon('edit')} 元の記録を訂正する</button></article>`;}).join('')}</div>${!prs.length?`<div class="panel empty">${icon('crown')}<h3>自己ベストはここに並びます</h3><p>ウォームアップ・補助ありを除く、完了したセットの最高重量を集計します。</p>${btn('nav-workout','トレーニングを記録','plus','primary')}</div>`:''}<div class="small" style="margin-top:22px">同じ重量では回数が多いセットを表示。自重種目の0kgは追加重量なしを意味します。異なるマシンはカスタム種目を分けて記録してください。</div>`;}
+function renderRecords(){const prs=Object.values(C.records(state)).filter(p=>prGroup==='すべて'||exercise(p.exerciseId).group===prGroup).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="pr-intro"><div><div class="eyebrow">PERSONAL BEST</div><h2>種目別の最高重量</h2><p>補助なしで完了したメインセットを集計します。</p></div>${icon('crown')}</div><div class="between"><h2>自己ベスト <span class="muted" style="font-weight:400;font-size:15px">${Object.keys(C.records(state)).length} 種目</span></h2>${btn('record-info','集計ルール','','ghost')}</div><div class="filter-row">${['すべて',...EXERCISE_GROUPS].map(g=>`<button class="chip ${prGroup===g?'active':''}" data-action="pr-group" data-group="${g}">${g}</button>`).join('')}</div><div class="wide-grid">${prs.map(p=>{const e=exercise(p.exerciseId),u=exerciseUnit(e.id);return `<article class="panel pr-card">${icon('crown')}<span class="pill">${h(e.group)} · ${h(e.equipment)}</span><h3>${h(e.name)}</h3><div class="pr-number">${setWeightText(p.kg,u)}<span>${p.kg===0?'':u+' '}× ${p.reps} 回</span></div><div class="small">${h(shortLoad(e))} · ${dateLabel(p.date,true)}</div><button class="text-button" data-action="edit-record" data-date="${p.date}" data-id="${h(p.id)}">${icon('edit')} 元の記録を訂正する</button></article>`;}).join('')}</div>${!prs.length?`<div class="panel empty">${icon('crown')}<h3>自己ベストはここに並びます</h3><p>ウォームアップ・補助ありを除く、完了したセットの最高重量を集計します。</p>${btn('nav-workout','トレーニングを記録','plus','primary')}</div>`:''}<div class="small" style="margin-top:22px">同じ重量では回数が多いセットを表示。自重種目の0kgは追加重量なしを意味します。異なるマシンはカスタム種目を分けて記録してください。</div>`;}
 function historyItem(date) {
   const workout = state.workouts[date];
   const stats = C.workoutStats(workout);
@@ -745,7 +747,7 @@ function setEditor(id,date=day,focusField='kg'){
   let draftUnit=exerciseUnit(ex.id);
   const displayWeight=(kg,u)=>Math.min(Number(C.fromKg(kg,u).toFixed(6)),C.fromKg(5000,u));
   const weightLabel=u=>`${loadLabel(ex)}（${u}）`;
-  openDialog('セットを訂正する',`<p>${h(ex.name)} · ${dateLabel(date,true)}<br>訂正すると、自己ベストとボリュームも再計算されます。</p>
+  openDialog('セットを訂正する',`<p>${h(ex.name)} · ${dateLabel(date,true)}<br>追加重量なしで行ったセットは0を入力してください。訂正すると自己ベストとボリュームも再計算されます。</p>
     <form><input type="hidden" name="baseKg" value="${set.kg}">
       <div class="form-grid">
         ${inputField('kg',weightLabel(draftUnit),displayWeight(set.kg,draftUnit),`type="number" min="0" max="${C.fromKg(5000,draftUnit)}" step="any" required inputmode="decimal"`)}
@@ -761,10 +763,10 @@ function setEditor(id,date=day,focusField='kg'){
   const form=modal.querySelector('form');
   const {kg:weightInput,baseKg,inputUnit}=form.elements;
   // Keep the precise kg behind the rounded number, including while a submitted form waits for the record lock.
-  function readKg(raw,base,u,completed){
+  function readKg(raw,base,u){
     const originalKg=base===''?null:Number(base);
     const displayed=originalKg===null?null:displayWeight(originalKg,u);
-    return editedWeightKg(raw,{unit:u,originalKg,displayed,completed,load:ex.load});
+    return editedWeightKg(raw,{unit:u,originalKg,displayed});
   }
   inputUnit.addEventListener('change',()=>{
     if(weightInput.validity.badInput || (weightInput.value!==''&&!weightInput.validity.valid)){
@@ -772,7 +774,7 @@ function setEditor(id,date=day,focusField='kg'){
       weightInput.reportValidity();
       return;
     }
-    const kg=weightInput.value===''?null:readKg(weightInput.value,baseKg.value,draftUnit,false);
+    const kg=weightInput.value===''?null:readKg(weightInput.value,baseKg.value,draftUnit);
     draftUnit=inputUnit.value;
     baseKg.value=kg??'';
     weightInput.max=C.fromKg(5000,draftUnit);
@@ -781,7 +783,7 @@ function setEditor(id,date=day,focusField='kg'){
   });
   bindForm(fd=>{
     const selectedUnit=fd.get('inputUnit');
-    const kg=readKg(fd.get('kg'),fd.get('baseKg'),selectedUnit,fd.has('completed'));
+    const kg=readKg(fd.get('kg'),fd.get('baseKg'),selectedUnit);
     const reps=number(fd,'reps',1,999);
     need(Number.isInteger(reps),'回数は整数で入力してください。');
     const rpe=fd.get('rpe')===''?null:number(fd,'rpe',1,10);
@@ -1074,7 +1076,7 @@ setInterval(async ()=>{
     });
   }finally{finishingTimer=false;}
 },500);
-function celebrate(ex,s,first=false){const u=exerciseUnit(ex.id);const root=document.querySelector('#celebration');root.innerHTML=`<div class="crown-pop">${icon('crown')}<h2>${first?'はじめの記録！':'自己ベスト更新！'}</h2><p>${h(ex.name)}<br><strong>${weight(s.kg,u)} ${u} × ${s.reps} 回</strong> · ${h(shortLoad(ex))}</p></div>${Array.from({length:12},(_,i)=>`<i class="confetti" style="--r:${i*30}deg;--x:${Math.cos(i*Math.PI/6)*170}px;--y:${Math.sin(i*Math.PI/6)*140+80}px;background:${['#444444','#858585','#cacaca'][i%3]}"></i>`).join('')}`;setTimeout(()=>{root.innerHTML='';},2400);}
+function celebrate(ex,s,first=false){const u=exerciseUnit(ex.id);const root=document.querySelector('#celebration');root.innerHTML=`<div class="crown-pop">${icon('crown')}<h2>${first?'はじめの記録！':'自己ベスト更新！'}</h2><p>${h(ex.name)}<br><strong>${setWeightText(s.kg,u)}${s.kg===0?'':' '+u} × ${s.reps} 回</strong> · ${h(shortLoad(ex))}</p></div>${Array.from({length:12},(_,i)=>`<i class="confetti" style="--r:${i*30}deg;--x:${Math.cos(i*Math.PI/6)*170}px;--y:${Math.sin(i*Math.PI/6)*140+80}px;background:${['#444444','#858585','#cacaca'][i%3]}"></i>`).join('')}`;setTimeout(()=>{root.innerHTML='';},2400);}
 const shareWeightsByKind = {workout:true, food:true, plan:false, month:false};
 let shareMonth, shareMonthSummary;
 let sharePrefs={kind:'workout',format:'square',theme:'dark',date:true,weights:true,caption:''},shareBlob=null,shareRevision=0;
@@ -1423,10 +1425,6 @@ async function handleAction(d){try{switch(d.action){
     const set=setById(d.id);
     if(!set)break;
     const ex=exercise(d.exercise);
-    if(!set.completed&&set.kg===0&&ex.load!=='body'){
-      toast('重量を選んでから完了してください');
-      break;
-    }
     const old=ex.load==='cardio'?null:C.records(state)[ex.id];
     set.completed=!set.completed;
     if(ex.load!=='cardio'&&set.completed&&!Object.hasOwn(state.settings.exerciseUnits??{},ex.id)){
@@ -1569,7 +1567,7 @@ function handleChange(el){const d=el.dataset;try{
     const displayUnit=exerciseUnit(d.exercise);
     try{
       const kg=el.selectedOptions[0].dataset.kg;
-      set.kg=editedWeightKg(kg,{unit:'kg',originalKg:set.kg,displayed:set.kg,completed:set.completed,load:d.load});
+      set.kg=editedWeightKg(kg,{unit:'kg',originalKg:set.kg,displayed:set.kg});
     }catch(err){
       el.value=String(C.fromKg(set.kg,displayUnit));
       throw err;
